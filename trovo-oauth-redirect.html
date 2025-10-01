@@ -1,0 +1,41 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Trovo OAuth Redirect</title>
+</head>
+<body>
+  <script>
+    // This script runs after Trovo redirects with the access_token in the URL fragment:
+    // https://your-host/trovo-oauth-redirect.html#access_token=XXX&expires_in=...
+    (function(){
+      try {
+        const hash = window.location.hash || '';
+        // Remove leading '#'
+        const fragment = hash.startsWith('#') ? hash.substring(1) : hash;
+        const params = new URLSearchParams(fragment);
+        const token = params.get('access_token');
+        const expires = params.get('expires_in');
+
+        // Build a message payload
+        const payload = { type: 'trovo_oauth_result', access_token: token, expires_in: expires };
+
+        // Send to the opener (the extension popup's opener window). If no opener, do nothing.
+        if (window.opener && !window.opener.closed) {
+          // You can restrict the targetOrigin if you know the exact origin of the opener.
+          window.opener.postMessage(payload, '*');
+        }
+
+        // Optional: put something visible for debugging
+        document.body.innerText = token ? "Auth success — you can close this window." : "Auth failed.";
+
+        // Close the popup after a short delay to allow the postMessage to go through
+        setTimeout(function(){ window.close(); }, 700);
+      } catch (err) {
+        console.error("OAuth redirect handler error", err);
+        document.body.innerText = "OAuth error. Check console.";
+      }
+    })();
+  </script>
+</body>
+</html>
